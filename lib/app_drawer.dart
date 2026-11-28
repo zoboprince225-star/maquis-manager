@@ -9,6 +9,7 @@ import 'screens/customers_screen.dart';
 import 'screens/drinks_screen.dart';
 import 'screens/establishment_switcher.dart';
 import 'screens/export_screen.dart';
+import 'screens/history_screen.dart';
 import 'screens/kits_screen.dart';
 import 'screens/losses_screen.dart';
 import 'screens/printer_screen.dart';
@@ -59,6 +60,11 @@ class AppDrawer extends ConsumerWidget {
               child: ListView(
                 padding: EdgeInsets.zero,
                 children: [
+                  ListTile(
+                    leading: const Icon(Icons.receipt_long),
+                    title: const Text('Ventes et dépenses'),
+                    onTap: () => _open(context, const HistoryScreen()),
+                  ),
                   ListTile(
                     leading: const Icon(Icons.credit_score),
                     title: const Text('Crédits clients'),
