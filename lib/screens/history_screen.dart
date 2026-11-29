@@ -267,6 +267,18 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Ventes et dépenses'),
+          actions: [
+            IconButton(
+              tooltip: 'Exporter (Excel, PDF)',
+              icon: const Icon(Icons.file_download),
+              onPressed: d == null
+                  ? null
+                  : () => showHistoryExport(context, ref, d, _label(),
+                      userName: _owner
+                          ? (_userSel == 0 ? null : d.users[_userSel])
+                          : _me.name),
+            ),
+          ],
           bottom: const TabBar(
               tabs: [Tab(text: 'Ventes'), Tab(text: 'Dépenses')]),
         ),
