@@ -13,6 +13,7 @@ import 'screens/history_screen.dart';
 import 'screens/kits_screen.dart';
 import 'screens/losses_screen.dart';
 import 'screens/printer_screen.dart';
+import 'screens/transactions_screen.dart';
 import 'screens/users_screen.dart';
 
 class AppDrawer extends ConsumerWidget {
@@ -65,6 +66,12 @@ class AppDrawer extends ConsumerWidget {
                     title: const Text('Ventes et dépenses'),
                     onTap: () => _open(context, const HistoryScreen()),
                   ),
+                  if (owner)
+                    ListTile(
+                      leading: const Icon(Icons.account_balance_wallet),
+                      title: const Text('Journal des transactions'),
+                      onTap: () => _open(context, const TransactionsScreen()),
+                    ),
                   ListTile(
                     leading: const Icon(Icons.credit_score),
                     title: const Text('Crédits clients'),
