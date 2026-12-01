@@ -4,6 +4,7 @@ import '../providers.dart';
 import '../services/printer_service.dart';
 import '../services/receipt_builder.dart';
 import '../services/receipt_service.dart';
+import '../services/ticket_settings.dart';
 import 'receipt_preview.dart';
 
 /// Ouvre l'aperçu du reçu d'une vente, puis imprime si on le confirme
@@ -16,11 +17,13 @@ Future<void> printSaleReceipt(
     return;
   }
   final width = await PrinterService.paperChars();
+  final eid = ref.read(sessionProvider)!.establishmentId;
+  final settings = await TicketSettings.load(eid);
   if (!context.mounted) return;
   await showReceiptPreview(
     context,
     title: 'Reçu n°${data.saleId}',
-    builder: saleReceipt(data, width),
+    builder: saleReceipt(data, width, settings: settings),
   );
 }
 
