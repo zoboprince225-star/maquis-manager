@@ -6,6 +6,7 @@ import 'screens/analysis_screen.dart';
 import 'screens/audit_screen.dart';
 import 'screens/backup_screen.dart';
 import 'screens/customers_screen.dart';
+import 'screens/drink_history_screen.dart';
 import 'screens/drinks_screen.dart';
 import 'screens/establishment_switcher.dart';
 import 'screens/export_screen.dart';
@@ -13,6 +14,7 @@ import 'screens/history_screen.dart';
 import 'screens/kits_screen.dart';
 import 'screens/losses_screen.dart';
 import 'screens/printer_screen.dart';
+import 'screens/ticket_settings_screen.dart';
 import 'screens/transactions_screen.dart';
 import 'screens/users_screen.dart';
 
@@ -83,6 +85,16 @@ class AppDrawer extends ConsumerWidget {
                     onTap: () => _open(context, const PrinterScreen()),
                   ),
                   if (owner) ...[
+                    ListTile(
+                      leading: const Icon(Icons.edit_note),
+                      title: const Text('Personnaliser les tickets'),
+                      onTap: () => _open(context, const TicketSettingsScreen()),
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.history),
+                      title: const Text('Historique des boissons'),
+                      onTap: () => _open(context, const DrinkHistoryScreen()),
+                    ),
                     ListTile(
                       leading: const Icon(Icons.insights),
                       title: const Text('Bénéfices et bilans'),
