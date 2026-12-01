@@ -1,3 +1,5 @@
+import 'drink_history_screen.dart';
+import 'stock_export.dart';
 import '../widgets/drink_photo.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -43,6 +45,10 @@ class _StockScreenState extends ConsumerState<StockScreen> {
       appBar: AppBar(
         title: const Text('État des stocks'),
         actions: [
+          IconButton(
+              tooltip: 'Exporter l’état des stocks',
+              icon: const Icon(Icons.file_download),
+              onPressed: () => showStockExport(context, ref, _filter)),
           IconButton(
               tooltip: 'Approvisionnement',
               icon: const Icon(Icons.local_shipping),
@@ -97,6 +103,13 @@ class _StockScreenState extends ConsumerState<StockScreen> {
                           final r = list[i];
                           return ListTile(
                             leading: DrinkPhoto(name: r.drink.photoPath), 
+                                onTap: ref.read(sessionProvider)?.role == 'owner'
+                                ? () => Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                        builder: (_) => DrinkHistoryScreen(
+                                            drinkId: r.drink.id)))
+                                : null,
                             title: Text(r.drink.name),
                             subtitle:
                                 Text('Seuil d’alerte : ${r.drink.alertThreshold}'),
