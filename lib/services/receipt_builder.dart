@@ -1,5 +1,6 @@
 import '../format.dart';
 import 'receipt_service.dart';
+import 'ticket_settings.dart';
 
 const _map = {
   'à': 'a', 'â': 'a', 'ä': 'a', 'á': 'a', 'ã': 'a', 'å': 'a', 'ç': 'c',
@@ -89,6 +90,34 @@ class ReceiptBuilder {
     preview.add(PreviewLine(a, _align, _bold, _big));
   }
 
+  /// Écrit un texte long sur plusieurs lignes, sans couper les mots
+  void wrapped(String s, {int? max}) {
+    final limit = max ?? width;
+    final a = _ascii(s).trim();
+    if (a.isEmpty) return;
+    var cur = '';
+    for (final w in a.split(RegExp(r'\s+'))) {
+      var word = w;
+      while (word.length > limit) {
+        if (cur.isNotEmpty) {
+          line(cur);
+          cur = '';
+        }
+        line(word.substring(0, limit));
+        word = word.substring(limit);
+      }
+      if (cur.isEmpty) {
+        cur = word;
+      } else if (cur.length + 1 + word.length <= limit) {
+        cur = '$cur $word';
+      } else {
+        line(cur);
+        cur = word;
+      }
+    }
+    if (cur.isNotEmpty) line(cur);
+  }
+
   void sep() => line('-' * width);
 
   /// Texte à gauche, valeur à droite
@@ -127,20 +156,33 @@ ReceiptBuilder testReceipt(int width) {
 
 List<int> buildTestReceipt(int width) => testReceipt(width).bytes;
 
-ReceiptBuilder saleReceipt(ReceiptData d, int width) {
+ReceiptBuilder saleReceipt(ReceiptData d, int width,
+    {TicketSettings? settings}) {
+  final t = settings ?? TicketSettings();
   final r = ReceiptBuilder(width)..init();
   r.align(1);
+
+  // En-tête personnalisable
+  final title = t.name.trim().isEmpty ? d.establishment : t.name;
   r.bold(true);
-  r.big(true);
-  r.line(r.fit(d.establishment));
-  r.big(false);
+  if (t.bigName) {
+    r.big(true);
+    r.wrapped(title, max: width ~/ 2);
+    r.big(false);
+  } else {
+    r.wrapped(title);
+  }
   r.bold(false);
+  r.wrapped(t.line2);
+  r.wrapped(t.address);
+  if (t.phone.trim().isNotEmpty) r.wrapped('Tel : ${t.phone.trim()}');
   r.line('RECU DE VENTE');
   r.sep();
+
   r.align(0);
   r.line('Date : ${dateFr(d.date)}');
-  r.line('Recu No : ${d.saleId}');
-  if (d.server.isNotEmpty) r.line('Serveur : ${d.server}');
+  if (t.showNumber) r.line('Recu No : ${d.saleId}');
+  if (t.showServer && d.server.isNotEmpty) r.line('Serveur : ${d.server}');
   if (d.credit && d.customer != null) r.line('Client : ${d.customer}');
   r.sep();
   for (final l in d.lines) {
@@ -153,8 +195,12 @@ ReceiptBuilder saleReceipt(ReceiptData d, int width) {
   r.bold(false);
   r.line(d.credit ? 'Paiement : CREDIT (a payer)' : 'Paiement : Especes');
   r.sep();
+
+  // Pied de page personnalisable
   r.align(1);
-  r.line('Merci de votre visite !');
+  r.wrapped(t.footer1);
+  r.wrapped(t.footer2);
+  r.wrapped(t.footer3);
   r.feed(4);
   r.cut();
   return r;
