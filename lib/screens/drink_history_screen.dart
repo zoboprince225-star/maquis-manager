@@ -371,6 +371,7 @@ class _DrinkHistoryScreenState extends ConsumerState<DrinkHistoryScreen> {
           ),
         ],
       ),
+      body: !_ready
           ? const Center(child: CircularProgressIndicator())
           : _drinks.isEmpty
               ? const Center(child: Text('Aucune boisson dans le catalogue.'))
