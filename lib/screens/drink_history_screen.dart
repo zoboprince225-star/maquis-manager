@@ -361,8 +361,16 @@ class _DrinkHistoryScreenState extends ConsumerState<DrinkHistoryScreen> {
       rows.add(_Row.event(e));
     }
     return Scaffold(
-      appBar: AppBar(title: const Text('Historique des boissons')),
-      body: !_ready
+      appBar: AppBar(
+        title: const Text('Historique des boissons'),
+        actions: [
+          IconButton(
+            tooltip: 'Exporter (Excel, PDF)',
+            icon: const Icon(Icons.file_download),
+            onPressed: _h == null ? null : _export,
+          ),
+        ],
+      ),
           ? const Center(child: CircularProgressIndicator())
           : _drinks.isEmpty
               ? const Center(child: Text('Aucune boisson dans le catalogue.'))
