@@ -1,3 +1,7 @@
+import '../services/export_service.dart';
+import '../services/export_writer.dart' show shareBytes;
+import '../services/multi_export.dart';
+import '../services/report_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../database/app_database.dart';
@@ -243,6 +247,90 @@ class _DrinkHistoryScreenState extends ConsumerState<DrinkHistoryScreen> {
     );
   }
 
+    String _periodLabel() {
+    final (from, to) = _range();
+    if (from == null || to == null) return 'toute la période';
+    final last = DateTime(to.year, to.month, to.day - 1);
+    return from == last ? dayFr(from) : 'du ${dayFr(from)} au ${dayFr(last)}';
+  }
+
+  Future<void> _export() async {
+    final h = _h;
+    if (h == null) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final (from, to) = _range();
+    final events = h.events
+        .where((e) =>
+            (from == null || !e.at.isBefore(from)) &&
+            (to == null || e.at.isBefore(to)) &&
+            _inType(e))
+        .toList();
+    if (events.isEmpty) {
+      messenger.showSnackBar(
+          const SnackBar(content: Text('Aucun mouvement à exporter.')));
+      return;
+    }
+    final fmt = await showDialog<String>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: const Text('Exporter l’historique'),
+        children: [
+          SimpleDialogOption(
+              onPressed: () => Navigator.pop(ctx, 'xlsx'),
+              child: const Text('Excel (.xlsx)')),
+          SimpleDialogOption(
+              onPressed: () => Navigator.pop(ctx, 'pdf'),
+              child: const Text('PDF')),
+        ],
+      ),
+    );
+    if (fmt == null || !mounted) return;
+    try {
+      final est =
+          await ReportService(ref.read(dbProvider)).establishmentName(_eid);
+      final label =
+          '${h.drink.name} · ${_periodLabel()}${_type == 'Tout' ? '' : ' · $_type'}';
+      final table = ExportTable(
+        title: 'Historique de la boisson $label',
+        slug: 'historique',
+        headers: [
+          'Date', 'Heure', 'Type', 'Détail', 'Par', 'Quantité', 'Stock après',
+          'Coût unitaire (FCFA)'
+        ],
+        rows: <List<Object>>[
+          for (final e in events)
+            <Object>[
+              dayFr(e.at),
+              hourFr(e.at),
+              e.label,
+              e.detail,
+              e.user,
+              e.kind == 'change' ? '' : e.qty,
+              e.stockAfter ?? '',
+              e.kind == 'supply' ? e.cost : '',
+            ],
+        ],
+        moneyCols: {7},
+      );
+      final n = DateTime.now();
+      String two(int v) => v.toString().padLeft(2, '0');
+      final base = 'maquis_historique_${n.year}${two(n.month)}${two(n.day)}';
+      final subtitle =
+          '$label · stock actuel ${h.stock} · valeur ${fcfa(h.stock * h.drink.purchasePrice)}';
+      if (fmt == 'pdf') {
+        await shareBytes(await pdfMulti([table], est, subtitle), '$base.pdf',
+            'application/pdf', table.title);
+      } else {
+        await shareBytes(
+            xlsxMulti([table], ['Historique']),
+            '$base.xlsx',
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            table.title);
+      }
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('Erreur d’export : $e')));
+    }
+  }
   @override
   Widget build(BuildContext context) {
     if (!_owner) {
