@@ -44,7 +44,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     final tomorrow = DateTime(n.year, n.month, n.day + 1);
     switch (_key) {
       case 'Journée de travail':
-        final w = _day;
+        final w = _workDay;
         if (w == null) return (today, tomorrow);
         return (
           w.openedAt,
@@ -77,7 +77,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   }
 
   String _label() {
-    final w = _day;
+    final w = _workDay;
     if (_key == 'Journée de travail' && w != null) {
       return 'journée du ${dateFr(w.openedAt)} ${w.closedAt == null ? '(en cours)' : 'au ${dateFr(w.closedAt!)}'}';
     }
@@ -89,9 +89,11 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   }
 
   Future<void> _reload() async {
-        if (_day != null) {
-      _day = await WorkDayService(ref.read(dbProvider)).byId(_day!.id) ?? _day;
-        }
+        if (_workDay != null) {
+      _workDay = await WorkDayService(ref.read(dbProvider))
+              .byId(_workDay!.id) ??
+          _workDay;
+            }
     final (from, to) = _range();
     final uid = _owner ? (_userSel == 0 ? null : _userSel) : _me.id;
     final d = await HistoryService(ref.read(dbProvider))
@@ -110,7 +112,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     final d = await pickWorkDay(context, ref);
     if (d != null) {
       setState(() {
-        _day = d;
+        _workDay = d;
         _key = 'Journée de travail';
       });
       _reload();
