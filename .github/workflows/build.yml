@@ -18,6 +18,21 @@ jobs:
         with:
           channel: stable
           cache: true
+      - name: Restaurer le cache Gradle
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-maquis-${{ github.run_id }}
+          restore-keys: gradle-maquis-
+      - name: Réglages réseau Gradle (nouvelles tentatives)
+        run: |
+          mkdir -p ~/.gradle
+          cat >> ~/.gradle/gradle.properties <<'EOF'
+          systemProp.org.gradle.internal.repository.max.retries=8
+          systemProp.org.gradle.internal.repository.initial.backoff=4000
+          EOF
       - name: Générer le projet Android
         run: flutter create --platforms=android --org com.maquis --project-name maquis_manager .
       - name: Nom de l'application
@@ -106,15 +121,27 @@ jobs:
       - run: flutter pub get
       - name: Générer le code de la base
         run: dart run build_runner build --delete-conflicting-outputs
-      - name: Compiler l'APK signé
-        id: signed
-        continue-on-error: true
-        run: flutter build apk --release --build-name=1.0.0 --build-number=${{ github.run_number }} --dart-define=ACTIVATION_CODE=${{ secrets.ACTIVATION_CODE }}
-      - name: Compiler sans clé stable (secours)
-        if: steps.signed.outcome == 'failure'
+      - name: Compiler l'APK (avec nouvelles tentatives)
         run: |
+          ARGS="--release --build-name=1.0.0 --build-number=${{ github.run_number }} --dart-define=ACTIVATION_CODE=${{ secrets.ACTIVATION_CODE }}"
+          for i in 1 2 3 4 5; do
+            if flutter build apk $ARGS; then
+              exit 0
+            fi
+            echo "Échec de la tentative $i. Nouvelle tentative dans $((i * 60)) secondes..."
+            sleep $((i * 60))
+          done
+          echo "Le build signé a échoué 5 fois. Dernier essai sans clé stable..."
           rm -f ~/.gradle/init.d/maquis-signing.gradle
-          flutter build apk --release --build-name=1.0.0 --build-number=${{ github.run_number }} --dart-define=ACTIVATION_CODE=${{ secrets.ACTIVATION_CODE }}
+          flutter build apk $ARGS
+      - name: Enregistrer le cache Gradle (même en cas d'échec)
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-maquis-${{ github.run_id }}
       - uses: actions/upload-artifact@v4
         with:
           name: maquis-apk
