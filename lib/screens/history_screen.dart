@@ -1,3 +1,5 @@
+import 'work_day_picker.dart';
+import '../services/work_day_service.dart';
 import 'history_export.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,6 +18,7 @@ class HistoryScreen extends ConsumerStatefulWidget {
 
 class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   static const _keys = [
+    'Journée de travail',
     'Aujourd’hui',
     'Hier',
     '7 jours',
@@ -27,6 +30,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   String _key = 'Aujourd’hui';
   DateTime? _date;
   DateTimeRange? _custom;
+  WorkDay? _day;
   int _userSel = 0; // 0 = tous
   HistoryData? _data;
 
@@ -39,6 +43,13 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     final today = DateTime(n.year, n.month, n.day);
     final tomorrow = DateTime(n.year, n.month, n.day + 1);
     switch (_key) {
+      case 'Journée de travail':
+        final w = _day;
+        if (w == null) return (today, tomorrow);
+        return (
+          w.openedAt,
+          w.closedAt ?? DateTime.now().add(const Duration(minutes: 1))
+        );
       case 'Hier':
         return (DateTime(n.year, n.month, n.day - 1), today);
       case '7 jours':
@@ -66,6 +77,10 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   }
 
   String _label() {
+    final w = _day;
+    if (_key == 'Journée de travail' && w != null) {
+      return 'journée du ${dateFr(w.openedAt)} ${w.closedAt == null ? '(en cours)' : 'au ${dateFr(w.closedAt!)}'}';
+    }
     final (from, to) = _range();
     final last = DateTime(to.year, to.month, to.day - 1);
     return from == last
@@ -74,6 +89,9 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   }
 
   Future<void> _reload() async {
+        if (_day != null) {
+      _day = await WorkDayService(ref.read(dbProvider)).byId(_day!.id) ?? _day;
+        }
     final (from, to) = _range();
     final uid = _owner ? (_userSel == 0 ? null : _userSel) : _me.id;
     final d = await HistoryService(ref.read(dbProvider))
@@ -88,6 +106,16 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     _reload();
   }
 
+  Future<void> _pickWorkDay() async {
+    final d = await pickWorkDay(context, ref);
+    if (d != null) {
+      setState(() {
+        _day = d;
+        _key = 'Journée de travail';
+      });
+      _reload();
+    }
+    }
   Future<void> _pickDate() async {
     final n = DateTime.now();
     final d = await showDatePicker(
@@ -260,7 +288,8 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   Widget build(BuildContext context) {
     ref.listen<int>(dataTickProvider, (_, __) => _reload());
     final (from, to) = _range();
-    final multi = to.difference(from).inDays > 1;
+    final multi =
+        _key != 'Journée de travail' && to.difference(from).inDays > 1;
     final d = _data;
     return DefaultTabController(
       length: 2,
@@ -298,9 +327,9 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                       label: Text(k),
                       selected: _key == k,
                       onSelected: (_) {
-                        if (k == 'Une date') {
-                          _pickDate();
-                        } else if (k == 'Plage de dates') {
+                          if (k == 'Journée de travail') {
+                          _pickWorkDay();
+                        } else if (k == 'Une date') {
                           _pickRange();
                         } else {
                           setState(() => _key = k);
