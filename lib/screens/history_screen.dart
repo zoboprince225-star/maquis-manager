@@ -1,6 +1,3 @@
-import 'work_day_picker.dart';
-import '../services/work_day_service.dart';
-import 'history_export.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../database/app_database.dart';
@@ -8,7 +5,10 @@ import '../format.dart';
 import '../providers.dart';
 import '../services/history_service.dart';
 import '../services/sales_service.dart';
+import '../services/work_day_service.dart';
+import 'history_export.dart';
 import 'receipt_actions.dart';
+import 'work_day_picker.dart';
 
 class HistoryScreen extends ConsumerStatefulWidget {
   const HistoryScreen({super.key});
@@ -18,8 +18,8 @@ class HistoryScreen extends ConsumerStatefulWidget {
 
 class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   static const _keys = [
-    'Journée de travail',
     'Aujourd’hui',
+    'Journée de travail',
     'Hier',
     '7 jours',
     'Ce mois',
@@ -30,7 +30,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   String _key = 'Aujourd’hui';
   DateTime? _date;
   DateTimeRange? _custom;
-  WorkDay? _day;
+  WorkDay? _workDay;
   int _userSel = 0; // 0 = tous
   HistoryData? _data;
 
@@ -79,7 +79,8 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   String _label() {
     final w = _workDay;
     if (_key == 'Journée de travail' && w != null) {
-      return 'journée du ${dateFr(w.openedAt)} ${w.closedAt == null ? '(en cours)' : 'au ${dateFr(w.closedAt!)}'}';
+      final end = w.closedAt;
+      return 'journée du ${dateFr(w.openedAt)} ${end == null ? '(en cours)' : 'au ${dateFr(end)}'}';
     }
     final (from, to) = _range();
     final last = DateTime(to.year, to.month, to.day - 1);
@@ -89,11 +90,11 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   }
 
   Future<void> _reload() async {
-        if (_workDay != null) {
+    if (_workDay != null) {
       _workDay = await WorkDayService(ref.read(dbProvider))
               .byId(_workDay!.id) ??
           _workDay;
-            }
+    }
     final (from, to) = _range();
     final uid = _owner ? (_userSel == 0 ? null : _userSel) : _me.id;
     final d = await HistoryService(ref.read(dbProvider))
@@ -117,7 +118,8 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
       });
       _reload();
     }
-    }
+  }
+
   Future<void> _pickDate() async {
     final n = DateTime.now();
     final d = await showDatePicker(
@@ -217,8 +219,10 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     return ListView(
       padding: const EdgeInsets.only(bottom: 24),
       children: [
-        _summary('${d.sales.length} vente(s)',
-            'Espèces ${fcfa(total - credit)} · Crédit ${fcfa(credit)}', total,
+        _summary(
+            '${d.sales.length} vente(s)',
+            'Espèces ${fcfa(total - credit)} · Crédit ${fcfa(credit)}',
+            total,
             Colors.green),
         ..._grouped<SaleRow>(
           d.sales,
@@ -264,8 +268,10 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     return ListView(
       padding: const EdgeInsets.only(bottom: 24),
       children: [
-        _summary('${d.expenses.length} dépense(s)',
-            'Caisse ${fcfa(cash)} · Hors caisse ${fcfa(total - cash)}', total,
+        _summary(
+            '${d.expenses.length} dépense(s)',
+            'Caisse ${fcfa(cash)} · Hors caisse ${fcfa(total - cash)}',
+            total,
             Colors.redAccent),
         ..._grouped<Expense>(
           d.expenses,
@@ -323,15 +329,19 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                   Padding(
                     padding: const EdgeInsets.only(right: 8),
                     child: ChoiceChip(
-                      avatar: k == 'Une date' || k == 'Plage de dates'
+                      avatar: k == 'Une date' ||
+                              k == 'Plage de dates' ||
+                              k == 'Journée de travail'
                           ? const Icon(Icons.calendar_month, size: 16)
                           : null,
                       label: Text(k),
                       selected: _key == k,
                       onSelected: (_) {
-                          if (k == 'Journée de travail') {
+                        if (k == 'Journée de travail') {
                           _pickWorkDay();
                         } else if (k == 'Une date') {
+                          _pickDate();
+                        } else if (k == 'Plage de dates') {
                           _pickRange();
                         } else {
                           setState(() => _key = k);
