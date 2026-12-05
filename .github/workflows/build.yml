@@ -125,13 +125,18 @@ jobs:
         run: |
           ARGS="--release --build-name=1.0.0 --build-number=${{ github.run_number }} --dart-define=ACTIVATION_CODE=${{ secrets.ACTIVATION_CODE }}"
           for i in 1 2 3 4 5; do
-            if flutter build apk $ARGS; then
+            flutter build apk $ARGS 2>&1 | tee build.log || true
+            if [ -f build/app/outputs/flutter-apk/app-release.apk ]; then
               exit 0
             fi
-            echo "Échec de la tentative $i. Nouvelle tentative dans $((i * 60)) secondes..."
+            if ! grep -qE "429|Too Many Requests|Could not GET|Could not resolve|timed out|Connection reset" build.log; then
+              echo "Erreur de code (pas de panne réseau) : inutile de réessayer."
+              exit 1
+            fi
+            echo "Panne réseau. Nouvelle tentative dans $((i * 60)) secondes..."
             sleep $((i * 60))
           done
-          echo "Le build signé a échoué 5 fois. Dernier essai sans clé stable..."
+          echo "Dernier essai sans clé stable..."
           rm -f ~/.gradle/init.d/maquis-signing.gradle
           flutter build apk $ARGS
       - name: Enregistrer le cache Gradle (même en cas d'échec)
