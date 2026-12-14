@@ -11,6 +11,7 @@ import '../services/stock_service.dart';
 import '../widgets/drink_photo.dart'; // PHOTOS
 import 'customers_screen.dart';
 import 'receipt_actions.dart';
+import '../widgets/date_time_field.dart';
 
 class SaleScreen extends ConsumerStatefulWidget {
   const SaleScreen({super.key, this.editSaleId});
@@ -34,6 +35,7 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
   Map<int, int> _origK = {};
   bool _blocked = false;
   String _mode = 'cash';
+  DateTime? _at; // null = date et heure du jour
   int? _customerId;
   String? _error;
 
@@ -133,7 +135,8 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
         customerId: _mode == 'credit' ? _customerId : null,
       );
     } else {
-      err = await ref.read(salesServiceProvider).recordSale(
+       err = await ref.read(salesServiceProvider).recordSale(
+            at: _at,
             eid: _eid,
             userId: user.id,
             lines: lines,
@@ -322,7 +325,13 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    SegmentedButton<String>(
+                    
+                    if (!_editing)
+                      DateTimeField(
+                          value: _at,
+                          onChanged: (v) => setState(() => _at = v)),
+                    if (!_editing) const SizedBox(height: 8),
+SegmentedButton<String>(
                       segments: const [
                         ButtonSegment(
                             value: 'cash',
