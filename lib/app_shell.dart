@@ -4,6 +4,7 @@ import 'app_drawer.dart';
 import 'providers.dart';
 import 'screens/caisse_page.dart';
 import 'screens/drink_form.dart';
+import 'screens/exchange_screen.dart';
 import 'screens/expense_form.dart';
 import 'screens/guide_page.dart';
 import 'screens/inventory_screen.dart';
@@ -107,6 +108,8 @@ class _HomePageState extends ConsumerState<HomePage> {
           () => _open(const InventoryScreen())),
       ('Dépense', Icons.payments, const Color(0xFF00ACC1),
           () => showExpenseForm(context)),
+      ('Échange', Icons.swap_horiz, const Color(0xFFFF7043),
+          () => _open(const ExchangeScreen())),
     ];
     final alerts = _rows.where((r) => r.empty || r.low).toList()
       ..sort((a, b) => a.stock.compareTo(b.stock));
