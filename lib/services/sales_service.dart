@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 import '../database/app_database.dart';
+import 'entry_date.dart';
 
 class SaleLine {
   SaleLine({this.drinkId, this.kitId, required this.qty, required this.price});
@@ -143,6 +144,7 @@ class SalesService {
     required List<SaleLine> lines,
     required String mode,
     int? customerId,
+    DateTime? at,
   }) async {
     if (lines.isEmpty) return 'Ajoute au moins un article.';
     if (mode == 'credit' && customerId == null) {
@@ -153,6 +155,14 @@ class SalesService {
       return 'Démarre d’abord la journée de travail (écran Accueil).';
     }
 
+    final when = at ?? DateTime.now();
+    if (at != null) {
+      final fut = EntryDate.futureError(when);
+      if (fut != null) return fut;
+      if (when.isBefore(day.openedAt)) {
+        return 'La date doit être dans la journée en cours (après son démarrage).';
+      }
+    }
     // Besoin en boissons : les kits sont décomposés en boissons
     final need = <int, int>{};
     for (final l in lines) {
@@ -186,6 +196,7 @@ class SalesService {
             userId: userId,
             total: total,
             workDayId: Value(day.id),
+            createdAt: Value(when),
             paymentMode: Value(mode),
             customerId: Value(customerId),
           ));
@@ -206,6 +217,7 @@ class SalesService {
               quantity: -e.value,
               unitCost: Value(byId[e.key]?.purchasePrice ?? 0),
               note: Value('Vente #$saleId'),
+              createdAt: Value(when),
               userId: Value(userId),
             ));
       }
@@ -254,14 +266,21 @@ class SalesService {
     required String label,
     required int amount,
     required bool fromCash,
+    DateTime? at,
   }) async {
     if (label.trim().isEmpty) return 'Saisis un libellé.';
     if (amount <= 0) return 'Saisis un montant.';
+    if (at != null) {
+      final err = EntryDate.futureError(at) ??
+          await EntryDate.closedDayError(db, eid, at);
+      if (err != null) return err;
+    }
     await db.into(db.expenses).insert(ExpensesCompanion.insert(
           establishmentId: eid,
           label: label.trim(),
           amount: amount,
           fromCash: Value(fromCash),
+          createdAt: Value(at ?? DateTime.now()),
           userId: Value(userId),
         ));
     return null;
