@@ -203,7 +203,7 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                     : Colors.green),
             title: Text(fcfa(r.sale.total)),
             subtitle: Text(
-                ''${r.items.contains('× -') ? 'ÉCHANGE · ' : ''}N°${r.sale.id} · · ${hourFr(r.sale.createdAt)} · ${r.sale.paymentMode == 'credit' ? 'Crédit' : 'Espèces'}\n${r.items}'),
+                '${r.items.contains('× -') ? 'ÉCHANGE · ' : ''}N°${r.sale.id} · ${hourFr(r.sale.createdAt)} · ${r.sale.paymentMode == 'credit' ? 'Crédit' : 'Espèces'}\n${r.items}'),
             isThreeLine: true,
             trailing: Row(mainAxisSize: MainAxisSize.min, children: [
               IconButton(
