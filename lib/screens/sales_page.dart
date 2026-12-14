@@ -8,6 +8,7 @@ import '../services/sales_service.dart';
 import '../services/work_day_service.dart';
 import 'receipt_actions.dart';
 import 'sale_screen.dart';
+import 'exchange_screen.dart';
 import 'work_day_picker.dart';
 
 class SalesPage extends ConsumerStatefulWidget {
@@ -67,7 +68,12 @@ class _SalesPageState extends ConsumerState<SalesPage> {
     _reload();
   }
 
-  Future<void> _edit(SaleRow r) async {
+    Future<void> _edit(SaleRow r) async {
+    if (r.items.contains('× -')) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Un échange ne se modifie pas : supprime-le puis refais-le.')));
+      return;
+    }
     await Navigator.push(
         context,
         MaterialPageRoute(
@@ -132,6 +138,17 @@ class _SalesPageState extends ConsumerState<SalesPage> {
           label: const Padding(
               padding: EdgeInsets.all(12), child: Text('Nouvelle vente')),
         ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: () async {
+            await Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const ExchangeScreen()));
+            if (mounted) _reload();
+          },
+          icon: const Icon(Icons.swap_horiz),
+          label: const Padding(
+              padding: EdgeInsets.all(12), child: Text('Échange')),
+        ),
         const SizedBox(height: 16),
         Card(
           child: ListTile(
@@ -186,7 +203,7 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                     : Colors.green),
             title: Text(fcfa(r.sale.total)),
             subtitle: Text(
-                'N°${r.sale.id} · ${hourFr(r.sale.createdAt)} · ${r.sale.paymentMode == 'credit' ? 'Crédit' : 'Espèces'}\n${r.items}'),
+                ''${r.items.contains('× -') ? 'ÉCHANGE · ' : ''}N°${r.sale.id} · · ${hourFr(r.sale.createdAt)} · ${r.sale.paymentMode == 'credit' ? 'Crédit' : 'Espèces'}\n${r.items}'),
             isThreeLine: true,
             trailing: Row(mainAxisSize: MainAxisSize.min, children: [
               IconButton(
