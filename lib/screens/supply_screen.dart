@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers.dart';
 import '../services/stock_service.dart';
+import '../widgets/date_time_field.dart';
 
 class SupplyScreen extends ConsumerStatefulWidget {
   const SupplyScreen({super.key});
@@ -14,6 +15,7 @@ class _SupplyScreenState extends ConsumerState<SupplyScreen> {
   List<StockRow>? _rows;
   final Map<int, TextEditingController> _c = {};
   final _note = TextEditingController();
+  DateTime? _at; // null = date et heure du jour
   String? _error;
 
   int get _eid => ref.read(sessionProvider)!.establishmentId;
@@ -42,10 +44,12 @@ class _SupplyScreenState extends ConsumerState<SupplyScreen> {
           userId: ref.read(sessionProvider)!.id,
           quantities: q,
           note: note.isEmpty ? null : note,
+          at: _at,
         );
     if (err != null) {
       setState(() => _error = err);
     } else if (mounted) {
+      ref.read(dataTickProvider.notifier).state++;
       ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Approvisionnement enregistré')));
       Navigator.pop(context, true);
@@ -65,6 +69,11 @@ class _SupplyScreenState extends ConsumerState<SupplyScreen> {
               : ListView(
                   padding: const EdgeInsets.all(12),
                   children: [
+                    DateTimeField(
+                        value: _at,
+                        label: 'Date et heure de la réception',
+                        onChanged: (v) => setState(() => _at = v)),
+                    const SizedBox(height: 12),
                     const Text('Saisis la quantité reçue pour chaque boisson.',
                         style: TextStyle(color: Colors.white70)),
                     const SizedBox(height: 8),
