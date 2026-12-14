@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../database/app_database.dart';
 import '../providers.dart';
 import '../services/sales_admin_service.dart';
+import '../widgets/date_time_field.dart';
 
 /// Sans `expense` : nouvelle dépense. Avec `expense` : modification (propriétaire).
 Future<bool?> showExpenseForm(BuildContext context, {Expense? expense}) {
@@ -26,6 +27,7 @@ class _ExpenseFormState extends ConsumerState<_ExpenseForm> {
   late final _amount = TextEditingController(
       text: widget.expense == null ? '' : '${widget.expense!.amount}');
   late bool _fromCash = widget.expense?.fromCash ?? true;
+  DateTime? _at; // null = date et heure du jour
   String? _error;
 
   bool get _editing => widget.expense != null;
@@ -49,6 +51,7 @@ class _ExpenseFormState extends ConsumerState<_ExpenseForm> {
             label: _label.text,
             amount: amount,
             fromCash: _fromCash,
+            at: _at,
           );
     }
     if (err != null) {
@@ -75,6 +78,11 @@ class _ExpenseFormState extends ConsumerState<_ExpenseForm> {
           children: [
             Text(_editing ? 'Modifier la dépense' : 'Enregistrer une dépense',
                 style: Theme.of(context).textTheme.titleLarge),
+            if (!_editing) ...[
+              const SizedBox(height: 12),
+              DateTimeField(
+                  value: _at, onChanged: (v) => setState(() => _at = v)),
+            ],
             TextField(
                 controller: _label,
                 textCapitalization: TextCapitalization.sentences,
