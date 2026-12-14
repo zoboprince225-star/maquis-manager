@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 import '../database/app_database.dart';
+import 'entry_date.dart';
 
 class StockRow {
   StockRow(this.drink, this.stock);
@@ -30,8 +31,9 @@ class StockService {
   StockService(this.db);
   final AppDatabase db;
 
-  /// Stock théorique actuel de chaque boisson active
-  Future<List<StockRow>> rows(int eid) async {
+  /// Stock théorique de chaque boisson active.
+  /// asOf : stock tel qu'il était à cette date (sinon, le stock actuel)
+  Future<List<StockRow>> rows(int eid, {DateTime? asOf}) async {
     final drinks = await (db.select(db.drinks)
           ..where(
               (d) => d.establishmentId.equals(eid) & d.isActive.equals(true))
@@ -42,6 +44,7 @@ class StockService {
         .get();
     final sums = <int, int>{};
     for (final m in moves) {
+      if (asOf != null && m.createdAt.isAfter(asOf)) continue;
       sums[m.drinkId] = (sums[m.drinkId] ?? 0) + m.quantity;
     }
     return [for (final d in drinks) StockRow(d, sums[d.id] ?? 0)];
@@ -52,9 +55,15 @@ class StockService {
     required int? userId,
     required Map<int, int> quantities,
     String? note,
+    DateTime? at,
   }) async {
     final items = quantities.entries.where((e) => e.value > 0).toList();
     if (items.isEmpty) return 'Saisis au moins une quantité.';
+    if (at != null) {
+      final fut = EntryDate.futureError(at);
+      if (fut != null) return fut;
+    }
+    final when = at ?? DateTime.now();
     final drinks = await (db.select(db.drinks)
           ..where((d) => d.establishmentId.equals(eid)))
         .get();
@@ -69,23 +78,29 @@ class StockService {
               unitCost: Value(cost),
               note: Value(note),
               userId: Value(userId),
+              createdAt: Value(when),
             ));
       }
     });
     return null;
   }
 
-  /// counted : boisson -> quantité réellement comptée
+  /// counted : boisson -> quantité réellement comptée.
+  /// at : date et heure de l'inventaire (par défaut maintenant). Le stock
+  /// théorique est calculé à cette date ; les mouvements postérieurs restent.
   Future<InventoryResult> inventory({
     required int eid,
     required int? userId,
     required Map<int, int> counted,
+    DateTime? at,
   }) async {
+    final now = DateTime.now();
+    final when = (at == null || at.isAfter(now)) ? now : at;
     var lossQty = 0;
     var lossValue = 0;
     var gainQty = 0;
     await db.transaction(() async {
-      final current = await rows(eid);
+      final current = await rows(eid, asOf: when);
       for (final r in current) {
         final c = counted[r.drink.id];
         if (c == null) continue;
@@ -106,6 +121,7 @@ class StockService {
               note: Value(
                   '${diff < 0 ? 'Manque' : 'Surplus'} à l’inventaire (théorique ${r.stock}, compté $c)'),
               userId: Value(userId),
+              createdAt: Value(when),
             ));
       }
     });
