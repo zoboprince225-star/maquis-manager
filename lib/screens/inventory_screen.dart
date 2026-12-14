@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../format.dart';
 import '../providers.dart';
 import '../services/stock_service.dart';
+import '../widgets/date_time_field.dart';
 
 class InventoryScreen extends ConsumerStatefulWidget {
   const InventoryScreen({super.key});
@@ -14,6 +15,7 @@ class InventoryScreen extends ConsumerStatefulWidget {
 class _InventoryScreenState extends ConsumerState<InventoryScreen> {
   List<StockRow>? _rows;
   final Map<int, TextEditingController> _c = {};
+  DateTime? _at; // null = date et heure du jour
   String? _error;
 
   int get _eid => ref.read(sessionProvider)!.establishmentId;
@@ -46,8 +48,10 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
           eid: _eid,
           userId: ref.read(sessionProvider)!.id,
           counted: counted,
+          at: _at,
         );
     if (!mounted) return;
+    ref.read(dataTickProvider.notifier).state++;
     final lines = <String>[
       if (res.lossQty > 0)
         'Manque : ${res.lossQty} unité(s), soit ${fcfa(res.lossValue)} au prix d’achat.',
@@ -87,14 +91,19 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
               : ListView(
                   padding: const EdgeInsets.all(12),
                   children: [
+                    DateTimeField(
+                        value: _at,
+                        label: 'Date et heure de l’inventaire',
+                        onChanged: (v) => setState(() => _at = v)),
+                    const SizedBox(height: 12),
                     const Text(
-                        'Compte ce qu’il y a vraiment en rayon et saisis la quantité. Laisse vide les boissons que tu ne comptes pas.',
+                        'Compte ce qu’il y avait vraiment en rayon à cette date et saisis la quantité. Laisse vide les boissons que tu ne comptes pas.',
                         style: TextStyle(color: Colors.white70)),
                     const SizedBox(height: 8),
                     for (final r in rows)
                       ListTile(
                         title: Text(r.drink.name),
-                        subtitle: Text('Stock théorique : ${r.stock}'),
+                        subtitle: Text('Stock théorique actuel : ${r.stock}'),
                         trailing: SizedBox(
                           width: 90,
                           child: TextField(
